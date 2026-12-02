@@ -191,9 +191,9 @@
     <form class="form" id="addForm" autocomplete="off">
       <input id="titleInput" type="text" maxlength="120" placeholder="要做点什么？例如：复习高等数学第3章" />
       <select id="prioritySelect" title="选择优先级">
-        <option value="高">高优先级</option>
-        <option value="中" selected>中优先级</option>
-        <option value="低">低优先级</option>
+        <option value="high">高优先级</option>
+        <option value="mid" selected>中优先级</option>
+        <option value="low">低优先级</option>
       </select>
       <button class="add-btn" id="addBtn" type="submit">添加</button>
     </form>
@@ -209,9 +209,9 @@
 
     <div class="filters" id="filters">
       <button class="chip active" data-priority="all">全部</button>
-      <button class="chip" data-priority="高">高优先级</button>
-      <button class="chip" data-priority="中">中优先级</button>
-      <button class="chip" data-priority="低">低优先级</button>
+      <button class="chip" data-priority="high">高优先级</button>
+      <button class="chip" data-priority="mid">中优先级</button>
+      <button class="chip" data-priority="low">低优先级</button>
     </div>
 
     <ul class="list" id="taskList"></ul>
@@ -235,8 +235,8 @@
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5andqcnlpYWtmZG9hY3lsZ2dxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTE5OTgsImV4cCI6MjExMTc4Nzk5OH0.XTgo5bpMz4rdaOadNRLmvJ_raixqdfdtCG_T5j2mnWw';
   const TASKS_ENDPOINT = SUPABASE_URL + '/rest/v1/tasks';
 
-  const PRIORITY_LABEL = { '高': '高', '中': '中', '低': '低' };
-  const CLASS_OF = { '高': 'high', '中': 'mid', '低': 'low' };
+  const PRIORITY_LABEL = { 'high': '高', 'mid': '中', 'low': '低' };
+  const CLASS_OF = { 'high': 'high', 'mid': 'mid', 'low': 'low' };
   const state = { tasks: [], filter: 'all' };
 
   const $ = (id) => document.getElementById(id);
