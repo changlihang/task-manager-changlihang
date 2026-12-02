@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能任务管理系统</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --text: #1b2130;
+    --sub: #6b7385;
+    --line: #e6e9f2;
+    --primary: #3d63f5;
+    --primary-dark: #2c4bd8;
+    --high: #e8503a;
+    --high-bg: #fdecea;
+    --mid: #e08a12;
+    --mid-bg: #fef4e3;
+    --low: #2f8f6b;
+    --low-bg: #e8f6f0;
+    --shadow: 0 10px 30px rgba(28, 41, 91, 0.07);
+  }
+  [data-theme="dark"] {
+    --bg: #10131c;
+    --panel: #181c28;
+    --text: #e8ecf7;
+    --sub: #98a0b5;
+    --line: #262c3d;
+    --primary: #6a86ff;
+    --primary-dark: #4d6bf0;
+    --high: #ff7a63;
+    --high-bg: #33201d;
+    --mid: #ffb547;
+    --mid-bg: #33280f;
+    --low: #55d3a2;
+    --low-bg: #11302a;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+    background:
+      radial-gradient(900px 420px at 12% -10%, rgba(61, 99, 245, 0.11), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background .25s, color .25s;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: .3px; }
+  .subtitle { font-size: 13px; color: var(--sub); margin: 0; }
+
+  .theme-btn {
+    flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    border-radius: 12px; height: 40px; width: 40px; cursor: pointer; font-size: 17px;
+    display: grid; place-items: center; transition: .2s;
+  }
+  .theme-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow); padding: 20px 20px 18px; margin-bottom: 16px;
+    transition: background .25s, border-color .25s;
+  }
+
+  /* 添加任务 */
+  .form { display: flex; gap: 10px; }
+  .form input {
+    flex: 1; min-width: 0; height: 46px; padding: 0 14px; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    color: var(--text); outline: none; transition: .2s;
+  }
+  .form input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(61,99,245,.13); background: var(--panel); }
+  .form select {
+    height: 46px; padding: 0 34px 0 12px; font-size: 14px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text);
+    outline: none; appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7385' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .form select:focus { border-color: var(--primary); }
+  .add-btn {
+    flex: none; height: 46px; padding: 0 22px; border: 0; border-radius: 12px;
+    background: var(--primary); color: #fff; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: .2s;
+  }
+  .add-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .add-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .form-tip { margin: 10px 2px 0; font-size: 12px; color: var(--sub); }
+
+  /* 统计 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { text-align: center; padding: 6px 0; }
+  .stat .num { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
+  .stat .label { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  .stat .num.accent { color: var(--primary); }
+
+  /* 筛选 */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 2px 14px; }
+  .chip {
+    padding: 7px 14px; font-size: 13px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--sub); transition: .2s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--primary); }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+  /* 列表 */
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .task {
+    display: flex; align-items: center; gap: 12px; padding: 14px 14px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+    transition: .2s;
+    animation: fadeIn .28s ease both;
+  }
+  .task:hover { border-color: rgba(61,99,245,.45); transform: translateY(-1px); }
+  .task.done { opacity: .72; }
+
+  .badge {
+    flex: none; width: 42px; height: 24px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    display: grid; place-items: center;
+  }
+  .badge.high { color: var(--high); background: var(--high-bg); }
+  .badge.mid  { color: var(--mid); background: var(--mid-bg); }
+  .badge.low  { color: var(--low); background: var(--low-bg); }
+
+  .task-main { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 15px; line-height: 1.4; word-break: break-word;
+  }
+  .task.done .task-title { text-decoration: line-through; text-decoration-color: var(--sub); color: var(--sub); }
+  .task-meta { font-size: 11.5px; color: var(--sub); margin-top: 4px; }
+
+  .ops { flex: none; display: flex; gap: 6px; }
+  .op {
+    height: 32px; padding: 0 11px; font-size: 12.5px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--sub); transition: .18s;
+    white-space: nowrap;
+  }
+  .op.toggle:hover { border-color: var(--primary); color: var(--primary); }
+  .op.toggle.on:hover { border-color: var(--mid); color: var(--mid); }
+  .op.del:hover { border-color: var(--high); color: var(--high); }
+
+  .empty, .loading {
+    text-align: center; padding: 42px 12px; color: var(--sub); font-size: 14px;
+  }
+  .empty .big { font-size: 30px; display: block; margin-bottom: 10px; opacity: .8; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+    background: #1b2130; color: #fff; padding: 11px 18px; border-radius: 11px; font-size: 13.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: .25s; z-index: 99;
+    max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: #c0341f; }
+
+  footer { text-align: center; color: var(--sub); font-size: 12px; margin-top: 26px; line-height: 1.9; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 560px) {
+    body { padding: 20px 12px 48px; }
+    h1 { font-size: 19px; }
+    .form { flex-wrap: wrap; }
+    .form input { flex: 1 1 100%; }
+    .form select { flex: 1; }
+    .add-btn { flex: 0 0 auto; padding: 0 18px; }
+    .stats { gap: 6px; }
+    .stat .num { font-size: 22px; }
+    .task { flex-wrap: wrap; }
+    .ops { width: 100%; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>智能任务管理系统</h1>
+      <p class="subtitle">数据存在云端 Supabase · 换台设备打开也是同一份任务</h1>
+    </div>
+    <button class="theme-btn" id="themeBtn" title="切换深色 / 浅色">🌙</button>
+  </header>
+
+  <section class="card">
+    <form class="form" id="addForm" autocomplete="off">
+      <input id="titleInput" type="text" maxlength="120" placeholder="要做点什么？例如：复习高等数学第3章" />
+      <select id="prioritySelect" title="选择优先级">
+        <option value="high">高优先级</option>
+        <option value="mid" selected>中优先级</option>
+        <option value="low">低优先级</option>
+      </select>
+      <button class="add-btn" id="addBtn" type="submit">添加</button>
+    </form>
+    <p class="form-tip">提示：按 Enter 也能快速添加；新任务会排在最上面。</p>
+  </section>
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="label">全部任务</div></div>
+      <div class="stat"><div class="num" id="statDone">0</div><div class="label">已完成</div></div>
+      <div class="stat"><div class="num accent" id="statRate">0%</div><div class="label">完成率</div></div>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="chip active" data-priority="all">全部</button>
+      <button class="chip" data-priority="high">高优先级</button>
+      <button class="chip" data-priority="mid">中优先级</button>
+      <button class="chip" data-priority="low">低优先级</button>
+    </div>
+
+    <ul class="list" id="taskList"></ul>
+    <div class="empty" id="emptyState" hidden>
+      <span class="big">🗒️</span>
+      还没有任务，在上面输入框里添加第一条吧。
+    </div>
+    <div class="loading" id="loadingState">正在读取云端数据…</div>
+  </section>
+
+  <footer>
+    Node.js + Express + Supabase · 部署于 Vercel
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const PRIORITY_LABEL = { high: '高', mid: '中', low: '低' };
+  const state = { tasks: [], filter: 'all' };
+
+  const $ = (id) => document.getElementById(id);
+  const listEl = $('taskList');
+  const emptyEl = $('emptyState');
+  const loadingEl = $('loadingState');
+
+  let toastTimer = null;
+  function toast(message, isError) {
+    const el = $('toast');
+    el.textContent = message;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast' + (isError ? ' error' : ''); }, 2600);
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  async function request(url, options) {
+    const res = await fetch(url, options);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* 忽略非 JSON 响应 */ }
+    if (!res.ok) throw new Error((data && (data.error || data.detail)) || `请求失败（${res.status}）`);
+    return data;
+  }
+
+  function renderStats() {
+    const total = state.tasks.length;
+    const done = state.tasks.filter((t) => t.completed).length;
+    $('statTotal').textContent = total;
+    $('statDone').textContent = done;
+    $('statRate').textContent = total ? Math.round((done / total) * 100) + '%' : '0%';
+  }
+
+  function render() {
+    const items = state.filter === 'all'
+      ? state.tasks
+      : state.tasks.filter((t) => t.priority === state.filter);
+
+    listEl.innerHTML = '';
+    renderStats();
+
+    if (!items.length) {
+      emptyEl.hidden = false;
+      emptyEl.querySelector('.big').textContent = state.filter === 'all' ? '🗒️' : '🔍';
+      emptyEl.lastChild.textContent = state.filter === 'all'
+        ? ' 还没有任务，在上面输入框里添加第一条吧。'
+        : ' 这个优先级下暂时没有任务。';
+      return;
+    }
+    emptyEl.hidden = true;
+
+    for (const task of items) {
+      const li = document.createElement('li');
+      li.className = 'task' + (task.completed ? ' done' : '');
+
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + task.priority;
+      badge.textContent = PRIORITY_LABEL[task.priority] || '中';
+
+      const main = document.createElement('div');
+      main.className = 'task-main';
+      const title = document.createElement('div');
+      title.className = 'task-title';
+      title.textContent = task.title;
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.textContent = `${task.completed ? '已完成' : '进行中'} · 创建于 ${formatTime(task.created_at)}`;
+      main.append(title, meta);
+
+      const ops = document.createElement('div');
+      ops.className = 'ops';
+
+      const toggle = document.createElement('button');
+      toggle.className = 'op toggle' + (task.completed ? ' on' : '');
+      toggle.textContent = task.completed ? '标记未完成' : '标记完成';
+      toggle.addEventListener('click', () => toggleTask(task));
+
+      const del = document.createElement('button');
+      del.className = 'op del';
+      del.textContent = '删除';
+      del.addEventListener('click', () => deleteTask(task));
+
+      ops.append(toggle, del);
+      li.append(badge, main, ops);
+      listEl.append(li);
+    }
+  }
+
+  async function loadTasks() {
+    loadingEl.hidden = false;
+    emptyEl.hidden = true;
+    try {
+      const url = state.filter === 'all' ? '/api/tasks' : '/api/tasks?priority=' + state.filter;
+      const data = await request(url);
+      state.tasks = Array.isArray(data) ? data : [];
+      loadingEl.hidden = true;
+      render();
+    } catch (err) {
+      loadingEl.hidden = true;
+      state.tasks = [];
+      render();
+      toast(err.message || '读取任务失败', true);
+    }
+  }
+
+  // 切换完成状态：先更新界面，请求失败再回滚
+  async function toggleTask(task) {
+    const target = !task.completed;
+    task.completed = target;
+    render();
+    try {
+      await request('/api/tasks/' + task.id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed: target })
+      });
+    } catch (err) {
+      task.completed = !target;
+      render();
+      toast(err.message || '更新失败', true);
+    }
+  }
+
+  async function deleteTask(task) {
+    const index = state.tasks.indexOf(task);
+    state.tasks = state.tasks.filter((t) => t.id !== task.id);
+    render();
+    try {
+      await request('/api/tasks/' + task.id, { method: 'DELETE' });
+      toast('已删除：' + (task.title.length > 16 ? task.title.slice(0, 16) + '…' : task.title));
+    } catch (err) {
+      state.tasks.splice(index, 0, task);
+      render();
+      toast(err.message || '删除失败', true);
+    }
+  }
+
+  $('addForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('titleInput');
+    const title = input.value.trim();
+    const priority = $('prioritySelect').value;
+
+    if (!title) {
+      toast('请先输入任务内容', true);
+      input.focus();
+      return;
+    }
+
+    const btn = $('addBtn');
+    btn.disabled = true;
+    btn.textContent = '添加中…';
+    try {
+      const created = await request('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, priority })
+      });
+      input.value = '';
+      // 服务器按创建时间倒序返回，本地直接把新任务插到最前面
+      if (created && created.id) state.tasks.unshift(created);
+      if (state.filter !== 'all' && state.filter !== priority) {
+        state.filter = 'all';
+        syncChips();
+      }
+      render();
+      input.focus();
+    } catch (err) {
+      toast(err.message || '添加失败', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '添加';
+    }
+  });
+
+  function syncChips() {
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.priority === state.filter);
+    });
+  }
+
+  document.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.filter = chip.dataset.priority;
+      syncChips();
+      loadTasks();
+    });
+  });
+
+  // 深色模式（记忆在本地浏览器里）
+  const themeBtn = $('themeBtn');
+  const savedTheme = localStorage.getItem('task-theme');
+  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.dataset.theme = 'dark';
+    themeBtn.textContent = '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    if (isDark) {
+      delete document.documentElement.dataset.theme;
+      localStorage.setItem('task-theme', 'light');
+      themeBtn.textContent = '🌙';
+    } else {
+      document.documentElement.dataset.theme = 'dark';
+      localStorage.setItem('task-theme', 'dark');
+      themeBtn.textContent = '☀️';
+    }
+  });
+
+  loadTasks();
+  setInterval(() => { if (!document.hidden) loadTasks(); }, 30000);
+</script>
+</body>
+</html>
