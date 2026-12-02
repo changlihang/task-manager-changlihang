@@ -93,6 +93,7 @@ Supabase 控制台 → 左侧 **SQL Editor** → **New query** → 粘贴 `supab
 | 页面能开，列表报“服务器还没连上数据库” | 环境变量没配 | 本地查 `.env`，线上查 Vercel Environment Variables，改完要 Redeploy |
 | 报 `relation "tasks" does not exist` | 没建表 | 去 SQL Editor 执行 `supabase.sql` |
 | 报 `row-level security` / 权限不足 | RLS 开了但没策略 | 执行 `supabase.sql` 里的 policy 部分 |
+| 报 `permission denied for table tasks` | 新版 Supabase 未给 anon 表级授权 | 执行 `supabase.sql` 末尾的 `grant select, insert, update, delete ...` |
 | 报 `Invalid API key` | key 复制不全或用了错误类型 | 重新复制 anon public key |
 | Vercel 打开 404 / 报错 | vercel.json 路由或密钥问题 | 看 Vercel → Deployments → Functions 日志，把报错贴回来 |
 | 线上能读不能写 | 策略只给了 select | 用 `for all` 的完整策略 |

@@ -33,3 +33,9 @@ create policy "tasks_open_access"
   to anon, authenticated
   using (true)
   with check (true);
+
+-- ------------------------------------------------------------
+-- 表级权限（新版 Supabase 必须显式授权，否则会报
+-- "permission denied for table tasks"，页面读写全失败）
+-- ------------------------------------------------------------
+grant select, insert, update, delete on table public.tasks to anon, authenticated;
