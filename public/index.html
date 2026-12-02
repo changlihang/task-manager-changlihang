@@ -336,8 +336,8 @@
     loadingEl.hidden = false;
     emptyEl.hidden = true;
     try {
-      const url = state.filter === 'all' ? '/api/tasks' : '/api/tasks?priority=' + state.filter;
-      const data = await request(url);
+      // 一次取回全部任务，筛选在本地做，这样统计数字始终是“全部任务”的口径
+      const data = await request('/api/tasks');
       state.tasks = Array.isArray(data) ? data : [];
       loadingEl.hidden = true;
       render();
@@ -429,7 +429,7 @@
     chip.addEventListener('click', () => {
       state.filter = chip.dataset.priority;
       syncChips();
-      loadTasks();
+      render();
     });
   });
 
